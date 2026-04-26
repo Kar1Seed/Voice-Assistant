@@ -41,9 +41,9 @@ GOOGLE_CLIENT_ID=
 GOOGLE_CLIENT_SECRET=
 GOOGLE_REDIRECT_URI=http://localhost:8787/auth/google/callback
 GOOGLE_CALENDAR_ID=primary
-OPENAI_API_KEY=
-OPENAI_API_BASE=https://openrouter.ai/api/v1
-OPENAI_MODEL=deepseek/deepseek-v3.2
+LLM_API_KEY=
+LLM_API_BASE=https://openrouter.ai/api/v1
+LLM_MODEL=deepseek/deepseek-v3.2
 ```
 
 配置后打开：
@@ -52,7 +52,7 @@ OPENAI_MODEL=deepseek/deepseek-v3.2
 http://localhost:8787/auth/google/start
 ```
 
-完成授权后，语音入口会自动把明确日期和时间的事项写入 Google Calendar；配置 `OPENAI_API_KEY` 后会优先由模型做语义识别。不明确或不适合直接写日历的事项会进入 Apple Reminders 的 `语音助理待处理` 清单，而不是硬塞进日历。
+完成授权后，语音入口会自动把明确日期和时间的事项写入 Google Calendar；配置 `LLM_API_KEY` 后会优先由模型做语义识别。不明确或不适合直接写日历的事项会进入 Apple Reminders 的 `语音助理待处理` 清单，而不是硬塞进日历。
 
 ## 写入失败重试
 

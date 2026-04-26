@@ -36,8 +36,8 @@ const tokenFile = path.join(dataDir, "google-token.json");
 const googleCalendarId = process.env.GOOGLE_CALENDAR_ID || "primary";
 const googleRedirectUri = process.env.GOOGLE_REDIRECT_URI || `http://localhost:${port}/auth/google/callback`;
 const googleScopes = ["https://www.googleapis.com/auth/calendar.events"];
-const openaiModel = process.env.OPENAI_MODEL || "gpt-4.1-mini";
-const openaiApiBase = process.env.OPENAI_API_BASE || "https://api.openai.com/v1";
+const llmModel = process.env.LLM_MODEL || process.env.OPENAI_MODEL || "gpt-4.1-mini";
+const llmApiBase = process.env.LLM_API_BASE || process.env.OPENAI_API_BASE || "https://api.openai.com/v1";
 
 const mimeTypes = new Map([
   [".html", "text/html; charset=utf-8"],
@@ -62,9 +62,10 @@ function loadEnvFile(filePath) {
 
 function configuredEnvPaths() {
   const explicit = process.env.VOICE_ASSISTANT_ENV_FILE;
-  const homeConfig = path.join(os.homedir(), ".config", "xulai-voice-assistant", ".env");
+  const homeConfig = path.join(os.homedir(), ".config", "voice-assistant", ".env");
+  const legacyHomeConfig = path.join(os.homedir(), ".config", "xulai-voice-assistant", ".env");
   const localFallback = path.join(rootDir, ".env");
-  return [explicit, homeConfig, localFallback].filter(Boolean);
+  return [explicit, homeConfig, legacyHomeConfig, localFallback].filter(Boolean);
 }
 
 function loadConfiguredEnvFiles() {
@@ -654,8 +655,12 @@ function analyzeIntake(text) {
   };
 }
 
-function hasOpenAIConfig() {
-  return Boolean(process.env.OPENAI_API_KEY);
+function hasLlmConfig() {
+  return Boolean(process.env.LLM_API_KEY || process.env.OPENAI_API_KEY);
+}
+
+function llmApiKey() {
+  return process.env.LLM_API_KEY || process.env.OPENAI_API_KEY || "";
 }
 
 function extractResponseText(data) {
@@ -795,7 +800,7 @@ function modelUserPayload(text, local) {
 }
 
 function isOpenRouterApi() {
-  return /openrouter\.ai/i.test(openaiApiBase);
+  return /openrouter\.ai/i.test(llmApiBase);
 }
 
 async function fetchJsonWithRetry(url, options = {}, { retries = 1, timeoutMs = 20_000 } = {}) {
@@ -818,16 +823,16 @@ async function fetchJsonWithRetry(url, options = {}, { retries = 1, timeoutMs = 
 }
 
 async function analyzeIntakeWithOpenRouter(text, local) {
-  const { response, data } = await fetchJsonWithRetry(`${openaiApiBase}/chat/completions`, {
+  const { response, data } = await fetchJsonWithRetry(`${llmApiBase}/chat/completions`, {
     method: "POST",
     headers: {
-      authorization: `Bearer ${process.env.OPENAI_API_KEY}`,
+      authorization: `Bearer ${llmApiKey()}`,
       "content-type": "application/json",
       "http-referer": "http://localhost:8787",
-      "x-title": "Xulai Voice Assistant"
+      "x-title": "Voice Assistant"
     },
     body: JSON.stringify({
-      model: openaiModel,
+      model: llmModel,
       messages: [
         { role: "system", content: modelSystemPrompt() },
         { role: "user", content: modelUserPayload(text, local) }
@@ -848,17 +853,17 @@ async function analyzeIntakeWithOpenRouter(text, local) {
 }
 
 async function analyzeIntakeWithModel(text) {
-  if (!hasOpenAIConfig()) return null;
+  if (!hasLlmConfig()) return null;
   const local = analyzeIntake(text);
   if (isOpenRouterApi()) return analyzeIntakeWithOpenRouter(text, local);
-  const response = await fetch(`${openaiApiBase}/responses`, {
+  const response = await fetch(`${llmApiBase}/responses`, {
     method: "POST",
     headers: {
-      authorization: `Bearer ${process.env.OPENAI_API_KEY}`,
+      authorization: `Bearer ${llmApiKey()}`,
       "content-type": "application/json"
     },
     body: JSON.stringify({
-      model: openaiModel,
+      model: llmModel,
       input: [
         {
           role: "system",
@@ -880,14 +885,14 @@ async function analyzeIntakeWithModel(text) {
     })
   });
   const data = await response.json();
-  if (!response.ok) throw new Error(data.error?.message || data.error || "OpenAI 语义解析失败。");
+  if (!response.ok) throw new Error(data.error?.message || data.error || "LLM 语义解析失败。");
   const parsed = JSON.parse(extractResponseText(data));
-  return ensureAnalysisShape({ ...parsed, source: "openai" });
+  return ensureAnalysisShape({ ...parsed, source: "llm" });
 }
 
 async function analyzeIntakeSmart(text) {
   const fallback = ensureAnalysisShape(analyzeIntake(text));
-  if (!hasOpenAIConfig()) return fallback;
+  if (!hasLlmConfig()) return fallback;
   try {
     return await analyzeIntakeWithModel(text);
   } catch (error) {

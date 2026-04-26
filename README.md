@@ -83,21 +83,21 @@ npm install
 Recommended: keep secrets outside the repo:
 
 ```bash
-mkdir -p ~/.config/xulai-voice-assistant
-cp .env.example ~/.config/xulai-voice-assistant/.env
+mkdir -p ~/.config/voice-assistant
+cp .env.example ~/.config/voice-assistant/.env
 ```
 
 然后编辑：  
 Then edit:
 
-`~/.config/xulai-voice-assistant/.env`
+`~/.config/voice-assistant/.env`
 
 服务启动时会按这个顺序读取配置：  
 The server loads env files in this order:
 
 1. `VOICE_ASSISTANT_ENV_FILE` 指向的文件  
    file pointed to by `VOICE_ASSISTANT_ENV_FILE`
-2. `~/.config/xulai-voice-assistant/.env`
+2. `~/.config/voice-assistant/.env`
 3. 项目目录下的 `.env`（兼容旧用法）  
    project-local `.env` as a legacy fallback
 
@@ -151,17 +151,17 @@ GOOGLE_CALENDAR_ID=primary
 HTTP_PROXY=http://127.0.0.1:7890
 HTTPS_PROXY=http://127.0.0.1:7890
 
-OPENAI_API_KEY=
-OPENAI_API_BASE=https://openrouter.ai/api/v1
-OPENAI_MODEL=deepseek/deepseek-v3.2
+LLM_API_KEY=
+LLM_API_BASE=https://openrouter.ai/api/v1
+LLM_MODEL=deepseek/deepseek-v3.2
 
 REMINDERS_LIST_NAME=语音助理待处理
 REMINDER_RETRY_INTERVAL_MS=60000
 REMINDER_RETRY_MAX_ATTEMPTS=8
 ```
 
-如果没有配置 `OPENAI_API_KEY`，服务会退回本地规则解析。  
-If `OPENAI_API_KEY` is missing, the service falls back to local parsing rules.
+如果没有配置 `LLM_API_KEY`，服务会退回本地规则解析。  
+If `LLM_API_KEY` is missing, the service falls back to local parsing rules.
 
 ## Google Calendar 授权 / Google Calendar Auth
 
